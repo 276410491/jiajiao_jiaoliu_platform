@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.jiajiao.mapper.RequirementsMapper">
+
+    <!-- 通用结果映射 -->
+    <resultMap id="RequirementsResultMap" type="com.jiajiao.entity.po.Requirements">
+        <id column="requirements_id" property="requirementsId" />
+        <result column="user_id" property="userId" />
+        <result column="description" property="description" />
+        <result column="subject" property="subject" />
+        <result column="grade_level" property="gradeLevel" />
+        <result column="teaching_location" property="teachingLocation" />
+        <result column="preferred_times" property="preferredTimes"
+                typeHandler="com.jiajiao.utils.ScheduleInfoListTypeHandler" />
+        <result column="teaching_mode" property="teachingMode" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <resultMap id="RequirementsResultVoMap" type="com.jiajiao.entity.vo.RequirementsVO">
+        <id column="requirements_id" property="requirementsId" />
+        <result column="user_id" property="userId" />
+        <result column="description" property="description" />
+        <result column="subject" property="subject" />
+        <result column="grade_level" property="gradeLevel" />
+        <result column="teaching_location" property="teachingLocation" />
+        <result column="preferred_times" property="preferredTimes"
+                typeHandler="com.jiajiao.utils.ScheduleInfoListTypeHandler" />
+        <result column="teaching_mode" property="teachingMode" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="student_name" property="studentName"/>
+        <result column="gender" property="gender"/>
+    </resultMap>
+
+    <!-- 插入需求 -->
+    <insert id="insert" parameterType="com.jiajiao.entity.po.Requirements"
+            useGeneratedKeys="true" keyProperty="bean.requirementsId" keyColumn="requirements_id">
+        INSERT INTO requirements (
+            user_id, description, subject, grade_level,
+            teaching_location, preferred_times, teaching_mode, status, created_at, updated_at
+        ) VALUES (
+            #{bean.userId}, #{bean.description}, #{bean.subject}, #{bean.gradeLevel},
+            #{bean.teachingLocation}, #{bean.preferredTimes,jdbcType=VARCHAR,typeHandler=com.jiajiao.utils.ScheduleInfoListTypeHandler},
+            #{bean.teachingMode}, #{bean.status}, #{bean.createdAt}, #{bean.updatedAt}
+        )
+    </insert>
+
+    <!-- 根据 ID 查询需求 -->
+    <select id="selectById" resultMap="RequirementsResultVoMap">
+        SELECT
+            requirements_id, user_id,description, subject, grade_level,
+            teaching_location, preferred_times, teaching_mode, status,
+            created_at, updated_at
+        FROM requirements
+        WHERE requirements_id = #{requirementsId}
+    </select>
+
+    <!-- 根据用户 ID 查询需求列表 -->
+    <select id="selectByUserId" resultMap="RequirementsResultVoMap">
+        SELECT
+            requirements_id, user_id,description, subject, grade_level,
+            teaching_location, preferred_times, teaching_mode, status,
+            created_at, updated_at
+        FROM requirements
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 更新需求 -->
+    <update id="update" parameterType="com.jiajiao.entity.po.Requirements">
+        UPDATE requirements
+        <set>
+            <if test="bean.description != null">
+                description = #{bean.description},
+            </if>
+            <if test="bean.subject != null">
+                subject = #{bean.subject},
+            </if>
+            <if test="bean.gradeLevel != null">
+                grade_level = #{bean.gradeLevel},
+            </if>
+            <if test="bean.teachingLocation != null">
+                teaching_location = #{bean.teachingLocation},
+            </if>
+            <if test="bean.preferredTimes != null">
+                preferred_times = #{bean.preferredTimes,jdbcType=VARCHAR,typeHandler=com.jiajiao.utils.ScheduleInfoListTypeHandler},
+            </if>
+            <if test="bean.teachingMode != null">
+                teaching_mode = #{bean.teachingMode},
+            </if>
+            <if test="bean.status != null">
+                status = #{bean.status},
+            </if>
+            updated_at = NOW()
+        </set>
+        WHERE requirements_id = #{bean.requirementsId}
+    </update>
+
+    <!-- 根据 ID 删除需求 -->
+    <delete id="deleteById" parameterType="Long">
+        DELETE FROM requirements
+        WHERE requirements_id = #{requirementsId}
+    </delete>
+
+    <!-- 根据状态查询需求 -->
+    <select id="selectByStatus" resultMap="RequirementsResultMap">
+        SELECT
+            requirements_id, user_id,description, subject, grade_level,
+            teaching_location, preferred_times, teaching_mode, status,
+            created_at, updated_at
+        FROM requirements
+        WHERE status = #{status}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 统计需求总数 -->
+    <select id="totalRequirements" resultType="integer">
+        SELECT COUNT(*) FROM requirements r
+        <where>
+            <if test="query != null and query.query != null and query.query.userId != null and query.query.userId != ''">
+                AND r.user_id = #{query.query.userId}
+            </if>
+            <if test="query != null and query.query != null and query.query.status != null">
+                AND r.status = #{query.query.status}
+            </if>
+            <if test="query != null and query.query != null and query.query.subject != null">
+                AND r.subject = #{query.query.subject}
+            </if>
+            <if test="query != null and query.query != null and query.query.gradeLevel != null ">
+                AND r.grade_level = #{query.query.gradeLevel}
+            </if>
+            <if test="query != null and query.query != null and query.query.teachingMode != null ">
+                AND r.teaching_mode = #{query.query.teachingMode}
+            </if>
+            <if test="query != null and query.query != null and query.query.teachingLocation != null and query.query.teachingLocation != ''">
+                <bind name="teachingLocationPattern" value="'%' + query.query.teachingLocation + '%'" />
+                AND r.teaching_location LIKE #{teachingLocationPattern}
+            </if>
+        </where>
+    </select>
+
+    <!-- 昨日新增需求 -->
+    <select id="yesterdayNewRequirements" resultType="integer">
+        <![CDATA[
+        SELECT COUNT(*) FROM requirements
+        WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        AND created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        ]]>
+    </select>
+
+    <!-- 分页查询需求列表 -->
+    <select id="getRequirementsList" resultMap="RequirementsResultVoMap">
+        SELECT r.*,
+            u.real_name AS student_name,
+            u.gender AS gender
+        FROM requirements r
+        LEFT JOIN jiajiao_platform.users u on u.user_id = r.user_id
+        <where>
+            <if test="query != null and query.query != null and query.query.userId != null and query.query.userId != ''">
+                AND r.user_id = #{query.query.userId}
+            </if>
+            <if test="query != null and query.query != null and query.query.status != null">
+                AND r.status = #{query.query.status}
+            </if>
+            <if test="query != null and query.query != null and query.query.subject != null ">
+                AND r.subject = #{query.query.subject}
+            </if>
+            <if test="query != null and query.query != null and query.query.gradeLevel != null">
+                AND r.grade_level = #{query.query.gradeLevel}
+            </if>
+            <if test="query != null and query.query != null and query.query.teachingMode != null">
+                AND r.teaching_mode = #{query.query.teachingMode}
+            </if>
+            <if test="query != null and query.query != null and query.query.teachingLocation != null and query.query.teachingLocation != ''">
+                <bind name="teachingLocationPattern" value="'%' + query.query.teachingLocation + '%'" />
+                AND r.teaching_location LIKE #{teachingLocationPattern}
+            </if>
+        </where>
+        ORDER BY r.created_at DESC
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset},#{query.pageSize}
+        </if>
+    </select>
+
+</mapper>

@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jiajiao.mapper.OrdersMapper">
+    <resultMap id="resultMap" type="com.jiajiao.entity.po.Orders">
+        <id column="orders_id" property="ordersId"/>
+        <result column="order_number" property="orderNumber"/>
+        <result column="student_id" property="studentId"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="subject" property="subject"/>
+        <result column="grade_level" property="gradeLevel"/>
+        <result column="teaching_mode" property="teachingMode"/>
+        <result column="teaching_address" property="teachingAddress"/>
+        <result column="total_hours" property="totalHours"/>
+        <result column="hours_per_session" property="hoursPerSession"/>
+        <result column="hourly_rate" property="hourlyRate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="order_status" property="orderStatus"/>
+        <result column="schedule_info" property="scheduleInfo"
+                typeHandler="com.jiajiao.utils.ScheduleInfoListTypeHandler"/>
+        <result column="student_requirements" property="studentRequirements"/>
+        <result column="teacher_notes" property="teacherNotes"/>
+        <result column="parent_contact" property="parentContact"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date" property="endDate"/>
+        <result column="completed_at" property="completedAt"/>
+        <result column="cancelled_at" property="cancelledAt"/>
+        <result column="cancellation_reason" property="cancellationReason"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- 新增：OrdersVO 的 ResultMap -->
+    <resultMap id="ordersVOResultMap" type="com.jiajiao.entity.vo.OrdersVO">
+        <id column="orders_id" property="ordersId"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="order_number" property="orderNumber"/>
+        <result column="subject" property="subject"/>
+        <result column="grade_level" property="gradeLevel"/>
+        <result column="teaching_mode" property="teachingMode"/>
+        <result column="teaching_address" property="teachingAddress"/>
+        <result column="total_hours" property="totalHours"/>
+        <result column="hours_per_session" property="hoursPerSession"/>
+        <result column="hourly_rate" property="hourlyRate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="order_status" property="orderStatus"/>
+        <result column="schedule_info" property="scheduleInfo"
+                typeHandler="com.jiajiao.utils.ScheduleInfoListTypeHandler"/>
+        <result column="student_requirements" property="studentRequirements"/>
+        <result column="teacher_notes" property="teacherNotes"/>
+        <result column="parent_contact" property="parentContact"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date" property="endDate"/>
+        <result column="completed_at" property="completedAt"/>
+        <result column="cancelled_at" property="cancelledAt"/>
+        <result column="cancellation_reason" property="cancellationReason"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="student_name" property="studentName"/>
+        <result column="teacher_name" property="teacherName"/>
+    </resultMap>
+    <!--    查询总订单数-->
+    <select id="totalOrders" resultType="integer">
+        SELECT COUNT(*) FROM orders
+    </select>
+
+    <!--    查询昨日0点到当前订单数-->
+    <select id="yesterdayNewsOrders" resultType="integer">
+        <![CDATA[
+        SELECT COUNT(*) FROM orders
+        WHERE created_at<DATE_ADD(CURDATE(),INTERVAL 1 DAY ) AND created_at>=DATE_SUB(CURDATE(),INTERVAL 1 DAY )
+        ]]>
+    </select>
+
+    <!--    查询交易额-->
+    <select id="totalMoney" resultType="java.math.BigDecimal">
+        SELECT
+            COALESCE(SUM(total_amount), 0)
+        FROM orders
+        WHERE order_status IN (4, 6)  <!-- 默认：4:已完成, 6:已退款 -->
+
+    </select>
+
+    <!--    查询昨日0点到当前交易额-->
+    <select id="yesterdayNewsMoney" resultType="java.math.BigDecimal">
+        <![CDATA[
+            SELECT
+                COALESCE(SUM(total_amount), 0)
+            FROM orders
+            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+                    AND created_at < CURDATE() AND order_status IN (4, 6)
+        ]]>
+    </select>
+    
+    <!-- 模糊查询订单列表-admin -->
+    <select id="getOrdersListFromAdmin" resultMap="ordersVOResultMap">
+        SELECT  o.orders_id,
+                o.teacher_id,
+                o.order_number,
+                o.subject,
+                o.grade_level,
+                o.teaching_mode,
+                o.teaching_address,
+                o.total_hours,
+                o.hours_per_session,
+                o.hourly_rate,
+                o.total_amount,
+                o.order_status,
+                o.schedule_info,
+                o.student_requirements,
+                o.teacher_notes,
+                o.parent_contact,
+                o.start_date,
+                o.end_date,
+                o.completed_at,
+                o.cancelled_at,
+                o.cancellation_reason,
+                o.created_at,
+                o.updated_at,
+                u.real_name AS student_name,
+                t.real_name AS teacher_name
+        FROM orders o
+        LEFT JOIN users u ON u.user_id = o.student_id
+        LEFT JOIN users t ON t.user_id = o.teacher_id
+        <where>
+            <if test="query != null and query.query != null and query.query.orderNumber != null and query.query.orderNumber != ''">
+                <bind name="orderNumberPattern" value="'%' + query.query.orderNumber + '%'" />
+                AND o.order_number LIKE #{orderNumberPattern}
+            </if>
+            <if test="query != null and query.query != null and query.query.studentUserName != null and query.query.studentUserName != ''">
+                <bind name="studentNamePattern" value="'%' + query.query.studentUserName + '%'" />
+                AND u.username LIKE #{studentNamePattern}
+            </if>
+            <if test="query != null and query.query != null and query.query.teacherUserName != null and query.query.teacherUserName != ''">
+                <bind name="teacherNamePattern" value="'%' + query.query.teacherUserName + '%'" />
+                AND t.username LIKE #{teacherNamePattern}
+            </if>
+            <if test="query != null and query.query != null and query.query.orderStatus != null">
+                AND o.order_status = #{query.query.orderStatus}
+            </if>
+            <if test="query != null and query.query != null and query.query.studentId != null">
+                AND o.student_id = #{query.query.studentId}
+            </if>
+            <if test="query != null and query.query != null and query.query.teacherId != null">
+                AND o.teacher_id = #{query.query.teacherId}
+            </if>
+        </where>
+        ORDER BY o.created_at DESC
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset},#{query.pageSize}
+        </if>
+    </select>
+
+    <!-- 获取具体订单-admin -->
+    <select id="getOrder" resultMap="ordersVOResultMap">
+        SELECT  o.orders_id,
+        o.order_number,
+        o.subject,
+        o.grade_level,
+        o.teaching_mode,
+        o.teaching_address,
+        o.total_hours,
+        o.hours_per_session,
+        o.hourly_rate,
+        o.total_amount,
+        o.order_status,
+        o.schedule_info,
+        o.student_requirements,
+        o.teacher_notes,
+        o.parent_contact,
+        o.start_date,
+        o.end_date,
+        o.completed_at,
+        o.cancelled_at,
+        o.cancellation_reason,
+        o.created_at,
+        o.updated_at,
+        u.real_name AS student_name,
+        t.real_name AS teacher_name
+        FROM orders o
+        LEFT JOIN users u ON u.user_id = o.student_id
+        LEFT JOIN users t ON t.user_id = o.teacher_id
+        WHERE o.orders_id=#{query.ordersId}
+    </select>
+
+    <!-- 管理员更新订单状态 -->
+    <update id="updateOrderStatus" >
+        UPDATE orders
+        <set>
+            order_status = #{bean}
+        </set>
+        WHERE orders_id = #{query}
+    </update>
+
+    <!-- 插入订单 -->
+    <insert id="insertOrder" parameterType="com.jiajiao.entity.po.Orders" useGeneratedKeys="true" keyProperty="ordersId">
+        INSERT INTO orders (
+            order_number,
+            student_id,
+            teacher_id,
+            subject,
+            grade_level,
+            teaching_mode,
+            teaching_address,
+            total_hours,
+            hours_per_session,
+            hourly_rate,
+            total_amount,
+            order_status,
+            schedule_info,
+            student_requirements,
+            teacher_notes,
+            parent_contact,
+            start_date,
+            end_date
+        ) VALUES (
+                     #{orderNumber},
+                     #{studentId},
+                     #{teacherId},
+                     #{subject},
+                     #{gradeLevel},
+                     #{teachingMode},
+                     #{teachingAddress},
+                     #{totalHours},
+                     #{hoursPerSession},
+                     #{hourlyRate},
+                     #{totalAmount},
+                     #{orderStatus},
+                     #{scheduleInfo, typeHandler=com.jiajiao.utils.ScheduleInfoListTypeHandler},
+                     #{studentRequirements},
+                     #{teacherNotes},
+                     #{parentContact},
+                     #{startDate},
+                     #{endDate}
+                 )
+    </insert>
+
+    <!-- 用户接受订单 -->
+    <update id="accept" >
+        UPDATE orders
+        <set>
+            order_status = 1
+        </set>
+        WHERE orders_id = #{ordersId}
+        AND order_status = 0
+    </update>
+
+    <update id="pay">
+        UPDATE orders
+        SET order_status = 3,
+            updated_at = NOW()
+        WHERE orders_id = #{ordersId}
+          AND order_status IN (0, 1)
+    </update>
+
+    <update id="completeOrder">
+        UPDATE orders
+        SET order_status = 4,
+            completed_at = NOW(),
+            updated_at = NOW()
+        WHERE orders_id = #{ordersId}
+          AND order_status = 3
+    </update>
+
+    <select id="getTimeoutOrders" resultMap="resultMap">
+        SELECT *
+        FROM orders
+        WHERE order_status = 3
+          AND end_date &lt;= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+    </select>
+
+    <update id="cancel">
+        UPDATE orders
+        SET order_status = 5,
+            completed_at = NOW(),
+            updated_at = NOW()
+        WHERE orders_id = #{ordersId}
+          AND order_status = 3
+    </update>
+
+    <update id="cancel2">
+        UPDATE orders
+        SET order_status = 5,
+            cancelled_at = NOW(),
+            cancellation_reason = #{cancellationReason},
+            updated_at = NOW()
+        WHERE orders_id = #{ordersId}
+          AND (order_status = 0 OR order_status=1)
+    </update>
+
+    <update id="refund">
+        UPDATE orders
+        SET order_status = 6,
+            completed_at = NOW(),
+            updated_at = NOW()
+        WHERE orders_id = #{ordersId}
+          AND order_status = 5
+    </update>
+
+
+</mapper>
+

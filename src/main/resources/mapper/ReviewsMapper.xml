@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.jiajiao.mapper.ReviewsMapper">
+    <!-- SQL映射内容 -->
+    <resultMap id="resultMap" type="com.jiajiao.entity.po.Reviews">
+        <id column="reviews_id" property="reviewsId"/>
+        <result column="order_id" property="orderId"/>
+        <result column="reviewer_id" property="reviewerId"/>
+        <result column="reviewee_id" property="revieweeId"/>
+        <result column="role" property="role"/>
+        <result column="rating" property="rating"/>
+        <result column="content" property="content"/>
+        <result column="is_anonymous" property="isAnonymous"/>
+        <result column="reply_content" property="replyContent"/>
+        <result column="replied_at" property="repliedAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    <!--    查询总评论数-->
+    <select id="totalReviews" resultType="integer">
+        SELECT COUNT(*) FROM reviews
+    </select>
+
+    <!--    查询昨日0点到当前时间评论数-->
+    <select id="yesterdayNewsReviews" resultType="integer">
+        <![CDATA[
+        SELECT COUNT(*) FROM reviews
+        WHERE updated_at<DATE_ADD(CURDATE(),INTERVAL 1 DAY ) AND updated_at>=DATE_SUB(CURDATE(),INTERVAL 1 DAY )
+        ]]>
+    </select>
+
+    <!-- 插入新评价 -->
+    <insert id="createReview" parameterType="com.jiajiao.entity.po.Reviews" useGeneratedKeys="true" keyProperty="reviewsId">
+        INSERT INTO reviews (
+            order_id,
+            reviewer_id,
+            reviewee_id,
+            role,
+            rating,
+            content,
+            is_anonymous,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{bean.orderId},
+            #{bean.reviewerId},
+            #{bean.revieweeId},
+            #{bean.role},
+            #{bean.rating},
+            #{bean.content},
+            #{bean.isAnonymous},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <!-- 回复评价 -->
+    <update id="replyReview">
+        UPDATE reviews
+        SET reply_content = #{bean.replyContent},
+            replied_at = NOW(),
+            updated_at = NOW()
+        WHERE reviews_id = #{bean.reviewsId}
+    </update>
+
+    <!-- 模糊查询评价列表-admin -->
+    <select id="getReviewsListFromAdmin" resultType="com.jiajiao.entity.vo.ReviewsVO">
+        SELECT  r.reviews_id,
+        r.order_id,
+        r.reviewer_id,
+        r.reviewee_id,
+        r.role,
+        r.rating,
+        r.content,
+        r.is_anonymous,
+        r.reply_content,
+        r.created_at,
+        o.order_number,
+        u.real_name AS reviewer_name,
+        t.real_name AS reviewee_name
+        FROM reviews r
+        LEFT JOIN users u ON u.user_id = r.reviewer_id
+        LEFT JOIN users t ON t.user_id = r.reviewee_id
+        LEFT JOIN orders o ON o.orders_id = r.order_id
+        <where>
+            <if test="query != null and query.query != null and query.query.reviewsId != null and query.query.reviewsId != ''">
+                AND r.reviews_id =#{query.query.reviewsId}
+            </if>
+            <if test="query != null and query.query != null and query.query.orderNumber != null and query.query.orderNumber != ''">
+                <bind name="orderNumberPattern" value="'%' + query.query.orderNumber + '%'" />
+                AND o.order_number LIKE #{orderNumberPattern}
+            </if>
+            <if test="query != null and query.query != null and query.query.reviewerUserName != null and query.query.reviewerUserName != ''">
+                <bind name="reviewerUserNamePattern" value="'%' + query.query.reviewerUserName + '%'" />
+                AND u.username LIKE #{reviewerUserNamePattern}
+            </if>
+            <if test="query != null and query.query != null and query.query.revieweeUserName != null and query.query.revieweeUserName != ''">
+                <bind name="revieweeUserNamePattern" value="'%' + query.query.revieweeUserName + '%'" />
+                AND t.username LIKE #{revieweeUserNamePattern}
+            </if>
+            <if test="query != null and query.query != null and query.query.role != null and query.query.role != ''">
+                AND r.role = #{query.query.role}
+            </if>
+        </where>
+        ORDER BY r.created_at DESC
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset},#{query.pageSize}
+        </if>
+    </select>
+    
+    <delete id="delReview" parameterType="com.jiajiao.entity.query.ReviewsQuery">
+        DELETE FROM reviews
+        WHERE reviews_id = #{bean.reviewsId}
+    </delete>
+
+    <!-- 根据查询条件获取单条评价 -->
+    <select id="getReview" resultMap="resultMap">
+        SELECT r.*
+        FROM reviews r
+        LEFT JOIN orders o ON o.orders_id = r.order_id
+        LEFT JOIN users u ON u.user_id = r.reviewer_id
+        LEFT JOIN users t ON t.user_id = r.reviewee_id
+        <where>
+            <if test="query.reviewsId != null">
+                AND r.reviews_id = #{query.reviewsId}
+            </if>
+            <if test="query.orderId != null">
+                AND r.order_id = #{query.orderId}
+            </if>
+            <if test="query.orderNumber != null and query.orderNumber != ''">
+                AND o.order_number = #{query.orderNumber}
+            </if>
+            <if test="query.reviewerId != null">
+                AND r.reviewer_id = #{query.reviewerId}
+            </if>
+            <if test="query.reviewerUserName != null and query.reviewerUserName != ''">
+                AND u.username = #{query.reviewerUserName}
+            </if>
+            <if test="query.revieweeId != null">
+                AND r.reviewee_id = #{query.revieweeId}
+            </if>
+            <if test="query.revieweeUserName != null and query.revieweeUserName != ''">
+                AND t.username = #{query.revieweeUserName}
+            </if>
+            <if test="query.role != null">
+                AND r.role = #{query.role}
+            </if>
+        </where>
+        LIMIT 1
+    </select>
+
+    <!-- 根据被评价人ID计算平均评分 -->
+    <select id="calculateAverageRating" parameterType="Long" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(rating), 0)
+        FROM reviews
+        WHERE reviewee_id = #{revieweeId}
+    </select>
+
+    <!-- 根据被评价人ID统计评价总数 -->
+    <select id="countReviewsByRevieweeId" parameterType="Long" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM reviews
+        WHERE reviewee_id = #{revieweeId}
+    </select>
+
+    <!-- 检查订单是否已存在评价 -->
+    <select id="existsReview" parameterType="Long" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0
+        FROM reviews
+        WHERE order_id = #{orderId}
+    </select>
+
+
+</mapper>

@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jiajiao.mapper.TeacherProfileMapper">
+
+    <!-- 通用结果映射 -->
+    <resultMap id="TeacherProfileResultMap" type="com.jiajiao.entity.po.TeacherProfile">
+        <id property="teacherId" column="teacher_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="bio" column="bio"/>
+        <result property="teachingExperience" column="teaching_experience"/>
+        <result property="educationalBackground" column="educational_background"/>
+        <result property="subjectLevel" column="subject_level"/>
+        <result property="majorSubjects" column="major_subjects"/>
+        <result property="availableTimes" column="available_times"/>
+        <result property="hourlyRate" column="hourly_rate"/>
+        <result property="isOnline" column="is_online"/>
+        <result property="isOffline" column="is_offline"/>
+        <result property="rating" column="rating"/>
+        <result property="totalReviews" column="total_reviews"/>
+        <result property="completedOrders" column="completed_orders"/>
+        <result property="verificationStatus" column="verification_status"/>
+        <result property="isRecommended" column="is_recommended"/>
+        <result property="createdAt" column="created_at"/>
+        <!-- 关联用户信息 -->
+        <association property="user" column="user_id"
+                     select="com.jiajiao.mapper.UserMapper.selectById"/>
+    </resultMap>
+
+    <!-- 用于查询列表的结果映射（简化版，避免嵌套查询N+1问题） -->
+    <resultMap id="TeacherProfileWithUserResultMap" type="com.jiajiao.entity.po.TeacherProfile">
+        <id property="teacherId" column="teacher_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="bio" column="bio"/>
+        <result property="teachingExperience" column="teaching_experience"/>
+        <result property="educationalBackground" column="educational_background"/>
+        <result property="subjectLevel" column="subject_level"/>
+        <result property="majorSubjects" column="major_subjects"/>
+        <result property="availableTimes" column="available_times"/>
+        <result property="hourlyRate" column="hourly_rate"/>
+        <result property="isOnline" column="is_online"/>
+        <result property="isOffline" column="is_offline"/>
+        <result property="verificationStatus" column="verification_status"/>
+        <result property="isRecommended" column="is_recommended"/>
+        <result property="rating" column="rating"/>
+        <result property="totalReviews" column="total_reviews"/>
+        <result property="completedOrders" column="completed_orders"/>
+        <result property="createdAt" column="created_at"/>
+        <!-- 内联关联用户信息 -->
+        <association property="user" javaType="com.jiajiao.entity.po.User">
+            <id property="userId" column="user_id"/>
+            <result property="username" column="username"/>
+            <result property="realName" column="real_name"/>
+            <result property="avatarUrl" column="avatar_url"/>
+            <result property="status" column="status"/>
+            <result property="email" column="email"/>
+            <result property="gender" column="gender"/>
+            <result property="age" column="age"/>
+            <result property="phone" column="phone"/>
+        </association>
+    </resultMap>
+
+    <!-- 插入教师 -->
+    <insert id="insert" parameterType="com.jiajiao.entity.po.TeacherProfile"
+            useGeneratedKeys="true" keyProperty="bean.teacherId" keyColumn="teacher_id">
+        INSERT INTO teacher_profiles(
+            user_id, bio, teaching_experience, educational_background,subject_level,
+            major_subjects, available_times, hourly_rate, is_online, is_offline, created_at
+        )    VALUES(
+                       #{bean.userId}, #{bean.bio}, #{bean.teachingExperience},
+                       #{bean.educationalBackground}, #{bean.subjectLevel},
+                       #{bean.majorSubjects}, #{bean.availableTimes}, #{bean.hourlyRate},
+                       #{bean.isOnline}, #{bean.isOffline}, NOW()
+                    )
+    </insert>
+
+    <!-- 根据ID查询教师资料 -->
+    <select id="selectById" parameterType="Long" resultMap="TeacherProfileResultMap">
+        SELECT * FROM teacher_profiles
+        WHERE teacher_id = #{teacherId}
+    </select>
+
+    <!-- 根据用户ID查询教师资料 -->
+    <select id="selectByUserId" parameterType="Long" resultMap="TeacherProfileWithUserResultMap">
+        SELECT tp.*,
+               u.user_id,
+               u.real_name,
+               u.email,
+               u.avatar_url,
+               u.gender,
+               u.age,
+               u.phone
+        FROM teacher_profiles tp
+        LEFT JOIN users u ON tp.user_id = u.user_id
+        WHERE tp.user_id = #{userId}
+    </select>
+
+    <!-- 多条件查询教师列表（封装查询对象） -->
+    <select id="selectByCondition" resultMap="TeacherProfileWithUserResultMap">
+        SELECT
+        tp.*,
+        u.username,
+        u.real_name,
+        u.avatar_url,
+        u.status,
+        u.email,
+        u.phone
+        FROM teacher_profiles tp
+        JOIN users u ON tp.user_id = u.user_id
+        WHERE u.status = 0
+        <!-- 使用 query 对象中的属性进行条件判断 -->
+        <if test="query != null and query.query != null and query.query.teacherId != null">
+            AND tp.teacher_id = #{query.query.teacherId}
+        </if>
+        <if test="query != null and query.query != null and query.query.subjectLevel != null">
+            AND tp.subject_level = #{query.query.subjectLevel}
+        </if>
+        <if test="query != null and query.query != null and query.query.majorSubjects != null">
+            AND tp.major_subjects = #{query.query.majorSubjects}
+        </if>
+        <!-- 可以添加更多查询条件 -->
+        <if test="query != null and query.query != null and query.query.isOnline != null">
+            AND tp.is_online = #{query.query.isOnline}
+        </if>
+        <if test="query != null and query.query != null and query.query.isOffline != null">
+            AND tp.is_offline = #{query.query.isOffline}
+        </if>
+        <if test="query != null and query.query != null and query.query.queryContent != null">
+            <bind name="pattern" value="'%' + query.query.queryContent + '%'" />
+            AND (u.username LIKE #{pattern}
+            OR u.email LIKE #{pattern})
+        </if>
+        <!-- 添加排序条件 -->
+        <!-- 根据 PageQuery 的 orderBy 和 orderDirection 进行排序 -->
+        <choose>
+            <when test="query.orderBy != null and query.orderBy == 'rate' and query.orderDirection != null and query.orderDirection == 'ASC'">
+                ORDER BY tp.hourly_rate ASC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'rate' and query.orderDirection != null and query.orderDirection == 'DESC'">
+                ORDER BY tp.hourly_rate DESC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'rate'">
+                ORDER BY tp.hourly_rate ASC <!-- 默认升序 -->
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'rating' and query.orderDirection != null and query.orderDirection == 'ASC'">
+                ORDER BY tp.rating ASC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'rating' and query.orderDirection != null and query.orderDirection == 'DESC'">
+                ORDER BY tp.rating DESC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'rating'">
+                ORDER BY tp.rating DESC <!-- 默认降序 -->
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'created_at' and query.orderDirection != null and query.orderDirection == 'ASC'">
+                ORDER BY tp.created_at ASC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'created_at' and query.orderDirection != null and query.orderDirection == 'DESC'">
+                ORDER BY tp.created_at DESC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'created_at'">
+                ORDER BY tp.created_at DESC <!-- 默认降序 -->
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'recommended' and query.orderDirection != null and query.orderDirection == 'ASC'">
+                ORDER BY tp.is_recommended ASC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'recommended' and query.orderDirection != null and orderDirection == 'DESC'">
+                ORDER BY tp.is_recommended DESC
+            </when>
+            <when test="query.orderBy != null and query.orderBy == 'recommended'">
+                ORDER BY tp.is_recommended DESC <!-- 默认降序 -->
+            </when>
+            <otherwise>
+                ORDER BY tp.is_recommended DESC, tp.created_at DESC
+            </otherwise>
+        </choose>
+        <!-- 添加分页参数 -->
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset}, #{query.pageSize}
+        </if>
+    </select>
+
+    <!-- 更新常规教师资料 -->
+    <update id="update" parameterType="com.jiajiao.entity.po.TeacherProfile">
+        UPDATE teacher_profiles
+        <set>
+            bio = #{bean.bio},
+            teaching_experience = #{bean.teachingExperience},
+            educational_background = #{bean.educationalBackground},
+            subject_level = #{bean.subjectLevel},
+            major_subjects = #{bean.majorSubjects},
+            available_times = #{bean.availableTimes},
+            hourly_rate = #{bean.hourlyRate},
+            is_online = #{bean.isOnline},
+            is_offline = #{bean.isOffline},
+            <trim prefixOverrides=",">
+                <if test="bean!=null and bean.rating!=null">
+                    rating=#{bean.rating}
+                </if>
+                <if test="bean!=null and bean.totalReviews!=null">
+                    total_reviews = #{bean.totalReviews},
+                </if>
+                <if test="bean!=null and bean.completedOrders!=null">
+                    completed_orders = #{bean.completedOrders},
+                </if>
+            </trim>
+        </set>
+        WHERE teacher_id = #{bean.teacherId}
+    </update>
+
+    <!-- 查询总数 -->
+    <select id="countByCondition" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM teacher_profiles t
+        LEFT JOIN users u ON t.user_id = u.user_id
+        <where>
+            <!-- 原有的查询条件 -->
+            <if test="dto != null and dto.teacherId != null">
+                AND t.teacher_id = #{dto.teacherId}
+            </if>
+            <if test="dto != null and dto.userId != null">
+                AND t.user_id = #{dto.userId}
+            </if>
+            <if test="dto != null and dto.subjectLevel != null">
+                AND t.subject_level = #{dto.subjectLevel}
+            </if>
+            <if test="dto != null and dto.majorSubjects != null">
+                AND t.major_subjects = #{dto.majorSubjects}
+            </if>
+            <if test="dto != null and dto.isOnline != null">
+                AND t.is_online = #{dto.isOnline}
+            </if>
+            <if test="dto != null and dto.isOffline != null">
+                AND t.is_offline = #{dto.isOffline}
+            </if>
+            <if test="dto != null and dto.queryContent != null">
+                <bind name="pattern" value="'%' + dto.queryContent + '%'" />
+                AND (u.username LIKE #{pattern}
+                OR u.email LIKE #{pattern})
+            </if>
+
+        </where>
+    </select>
+
+    <!-- 多条件查询教师列表（管理员） -->
+    <select id="selectByConditionFromAdmin" resultMap="TeacherProfileWithUserResultMap">
+        SELECT
+        tp.*,
+        u.username,
+        u.real_name,
+        u.avatar_url,
+        u.status,
+        u.email,
+        u.phone
+        FROM teacher_profiles tp
+        JOIN users u ON tp.user_id = u.user_id
+        <!-- 使用 query 对象中的属性进行条件判断 -->
+        <if test="query != null and query.query != null and query.query.teacherId != null">
+            AND tp.teacher_id = #{query.query.teacherId}
+        </if>
+        <if test="query != null and query.query != null and query.query.verificationStatus != null">
+            AND tp.verification_status = #{query.query.verificationStatus}
+        </if>
+        <if test="query != null and query.query != null and query.query.queryContent != null">
+            <bind name="pattern" value="'%' + query.query.queryContent + '%'" />
+            AND (u.real_name LIKE #{pattern}
+            OR u.email LIKE #{pattern})
+        </if>
+        ORDER BY tp.is_recommended DESC, tp.created_at DESC
+        <!-- 添加分页参数 -->
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset}, #{query.pageSize}
+        </if>
+    </select>
+    <!-- 管理员更新教师资料 -->
+    <update id="updateTeacherProfilesFromAdmin" parameterType="com.jiajiao.entity.po.TeacherProfile">
+        UPDATE teacher_profiles
+        <set>
+            <if test="bean!=null and bean.verificationStatus!=null">
+                verification_status = #{bean.verificationStatus},
+            </if>
+            <if test="bean!=null and bean.isRecommended!=null">
+                is_recommended = #{bean.isRecommended},
+            </if>
+        </set>
+        WHERE teacher_id = #{bean.teacherId}
+        <if test="bean.teacherId == null">
+            AND 1=0 <!-- 防止teacherId为空时全表更新 -->
+        </if>
+    </update>
+
+    <!-- 通过用户ID增加教师完成订单数量 -->
+    <update id="increaseOrder" parameterType="Long">
+        UPDATE teacher_profiles
+        SET completed_orders = COALESCE(completed_orders, 0) + 1
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 通过用户ID更新教师评分和评价总数 -->
+    <update id="updateRatingAndReviews">
+        UPDATE teacher_profiles
+        SET rating = #{rating},
+            total_reviews = #{totalReviews}
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 获取评分前四的教师信息 -->
+    <select id="topTeacher" resultMap="TeacherProfileWithUserResultMap">
+        SELECT tp.*,
+               u.username,
+               u.real_name,
+               u.avatar_url,
+               u.status,
+               u.email,
+               u.gender,
+               u.age,
+               u.phone
+        FROM teacher_profiles tp
+        JOIN users u ON tp.user_id = u.user_id
+        WHERE u.status = 0
+          AND tp.verification_status = 1
+        ORDER BY tp.rating DESC
+        LIMIT 4
+    </select>
+
+</mapper>

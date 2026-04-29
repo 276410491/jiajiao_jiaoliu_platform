@@ -1,0 +1,84 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 4MB #单个大小
+      max-request-size: 12MB #总大小
+  datasource:
+    url: jdbc:mysql://localhost:3306/jiajiao_platform?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+    username: root
+    password: 1234
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: HikariCPDatasource
+      minimum-idle: 5
+      idle-timeout: 180000
+      maximum-pool-size: 10
+      auto-commit: true
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+
+  redis:
+    database: 1
+    host: 127.0.0.1
+    port: 6379
+    lettuce:
+      pool:
+        max-active: 20
+        max-wait: -1
+        max-idle: 10
+        min-idle: 0
+    timeout: 2000
+
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.jiajiao.entity.po
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  secret: tutor-platform-secret-key-2024
+  expiration: 86400000  # 24小时
+  header: token
+
+logging:
+  level:
+    com.jiajiao.mapper: debug
+    #org.springframework.web.servlet.resource: DEBUG
+
+file:
+  upload:
+    path: D:/360Downloads/jiajiao/
+    avatar-path: ${file.upload.path}avatars/
+    allowed-types: jpg,png,jpeg,gif
+    image-path: ${file.upload.path}images/
+
+admin:
+  account: admin
+  password: admin123
+
+order:
+  auto-complete-days: 7
+
+# ... existing code ...
+alipay:
+  app-id: 9021000163606974
+  private-key: MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCYJox41D1Oaod9LHNTC0VdEJAJDgp0u+Nb4xAwy/GksVHe68BKjSt+LYw7ZWnxVcdxHH703TTEVjWeBNnT9/w6TyjfDZife2whOY7gfobj5Xf+Ol0j6jMKlq6+Rj3Q+fPmEY4i1zmovEz6u6NHa3lQC2XNNWc8dtENUNnmDcgePqxBJYZg64fXM0lsVvQccZFQQY9QCTMB6wK1zTaLTkuykdKyEaXQou2PNAzWNboQwRPlmh/LQADrgcjOJAf1pQ6WiQIvCDAmBGcdRIWC8c9HHtkd0QImsbrbmS0wQdb/YbGyXq7IHQKsdd/BSeye0BCaF744bFbLn5u+b2WimMapAgMBAAECggEAJLdQuKvG65Brh7pdThHvOCkSCQ1ZWpgoonjl5FCizHJ55kiPy63LbBSDvaWYbkOb8GDHBkIHRMXlBG/5PNygAlYt772xMfMvwcjJAMWnuYEbdr8Q0OToUkrQelwq+K4IvGFKIoA7ist97BexrD90M+u8MkwL0Jx/kC4NlyWGQD3RFEI4g6aoPzOXRzuc6MKEP4gqrvquG+PWbNvb0jTiZEDWXr113kP6h+gtync67+1y6k7PKIfh/GojcLaxUCDayw4vcQwUJIYExPOGCdiKj0hEQjh+tmBcUMkzNqjgp9Jhegzo6VFhuanErncdApQsvL4dzeAfNf4+dIJHag/gTQKBgQDnH6ixyblH2kYcFsDBgB/j3W21ilGKhxQoZrO9cuHENS7tp35HLjCMyTIkZaiO/qZImGf4k6IlWGLOX8vdd/5+bEwGJ4LPl7t9g7GucDhrTGOR0fbyLdNZlq2RGeOIhtqV+ybJL29yp1Xbr1o0FIVJJDQpZG3yOORhfXLCAMkZVwKBgQCohuEQpaYN+NFLhrdtejCK0stlwa5RE3wu8L1r+5VLh8Ix0ukm26eazmnNVPfZ8CdoD94BOHEG7280RSl/efDpfLp1l1oKguLtumV73mG23E1wmRnXRUVZ+41BNwQ0I6Ag+DQcFCYftnaxTSLdVq83IxgRRnAryWd77d6+JCEf/wKBgQCOg5QGxMdtyebvTQxghLulSxVqGrc6/x3r56AvUlZqIQ0l1+DizVV8ildT4Cd2vQkVvHxn58jU1FJgxOs1TddsZyTdqqFblkkzFPCMCoCPkRPYh6qJHL61AFdYIKmPtu+0CaCZ75j+Dra/drndYUXqmttbJqUw9enFP5Bylf9qkwKBgHvB6P9vld0GzrPW71a+92zK1cEZFSjG1VgnRANLUlyQCoTKLJtzjMZ7NGksL4LlABtEI7TjvOTp6dEJxSqu4sKj7M2z4tR7P6hyTFpFeZ5uc5PvanGSlhY5S4cLntOnIc10V9gS19hMBye2zJacNLmZ1O/CuVb+ZTc1/G/HWmgDAoGAYKOa5K0kbBQdMltskzhbviMaM4D5RKjfGNd0HiQlk/EdR2yLVKTgT2HMzVG7vLlrp9Zi3JG30kGLdtvCqJIrYzkJYzve8R989q1T+a51SfH9RHLgaMzn/TbtC4/91olYQa+3Zz1HSfFUC4HQ44K3ADUfLVmLzVWTTPmPBPOgcGs=
+  public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmCaMeNQ9TmqHfSxzUwtFXRCQCQ4KdLvjW+MQMMvxpLFR3uvASo0rfi2MO2Vp8VXHcRx+9N00xFY1ngTZ0/f8Ok8o3w2Yn3tsITmO4H6G4+V3/jpdI+ozCpauvkY90Pnz5hGOItc5qLxM+rujR2t5UAtlzTVnPHbRDVDZ5g3IHj6sQSWGYOuH1zNJbFb0HHGRUEGPUAkzAesCtc02i05LspHSshGl0KLtjzQM1jW6EMET5Zofy0AA64HIziQH9aUOlokCLwgwJgRnHUSFgvHPRx7ZHdECJrG625ktMEHW/2Gxsl6uyB0CrHXfwUnsntAQmhe+OGxWy5+bvm9lopjGqQIDAQAB
+  alipay-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAizH4ZOipTdGSmYkWtR0aQ+vmhZzdFOSvwvN8BREgrXd4fPOdH2JCyJ4IDKzQ/iDFHcW1yZuOmFoPFVdMN5VNABlnvXlKP0HJIyTteh+pngYqVAKEvQb8KHXu7suJsDePMlhhyouXNpcjcjxviTIpW+KPX92AGBmiwRZu7GqeCjTw4zZDjSYAIa+vPO0Kg3SG4Pa+0TIiIHv4u/CJYl6wum+8f2knXR0gtyiuyIzTWOBK79LBIMOAKYTZzIc6X5G+aQMi/Ta5g53Cgjd9xHLjSHZgY/Wl0rfT2PwlPylCiJST6qP/89fndyzkCdHpjRb2nm8Xyepwe5u1hB2Uu0Z1dwIDAQAB
+  gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  charset: UTF-8
+  format: json
+  sign-type: RSA2
+  notify-url: http://a7ca96b9.natappfree.cc/api/payment/notify
+  return-url: http://localhost:5173/PersonalCenter/balance

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jiajiao.mapper.UserBalanceMapper">
+
+    <resultMap id="BaseResultMap" type="com.jiajiao.entity.po.UserBalance">
+        <id column="balance_id" property="balanceId"/>
+        <result column="user_id" property="userId"/>
+        <result column="balance" property="balance"/>
+        <result column="frozen_balance" property="frozenBalance"/>
+        <result column="total_recharge" property="totalRecharge"/>
+        <result column="total_consumption" property="totalConsumption"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT balance_id, user_id, balance, frozen_balance, total_recharge, total_consumption, updated_at, created_at
+        FROM user_balance
+        WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insert" parameterType="com.jiajiao.entity.po.UserBalance" useGeneratedKeys="true" keyProperty="balanceId">
+        INSERT INTO user_balance (user_id, balance, frozen_balance, total_recharge, total_consumption, updated_at, created_at)
+        VALUES (#{userId}, #{balance}, #{frozenBalance}, #{totalRecharge}, #{totalConsumption}, #{updatedAt}, #{createdAt})
+    </insert>
+
+    <update id="updateBalance" parameterType="com.jiajiao.entity.po.UserBalance">
+        UPDATE user_balance
+        SET balance = #{balance},
+        frozen_balance = #{frozenBalance},
+        total_recharge = #{totalRecharge},
+        total_consumption = #{totalConsumption},
+        updated_at = #{updatedAt}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="increaseBalance">
+        UPDATE user_balance
+        SET balance = balance + #{amount},
+        total_recharge = total_recharge + #{amount},
+        updated_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="refundIncreaseBalance">
+        UPDATE user_balance
+        SET balance = balance + #{amount},
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="decreaseBalance">
+        UPDATE user_balance
+        SET balance = balance - #{amount},
+        total_consumption = total_consumption + #{amount},
+        updated_at = NOW()
+        WHERE user_id = #{userId} AND balance >= #{amount}
+    </update>
+
+    <update id="increaseFrozenBalance">
+        UPDATE user_balance
+        SET balance = balance - #{amount},
+        frozen_balance = frozen_balance + #{amount},
+        updated_at = NOW()
+        WHERE user_id = #{userId} AND balance >= #{amount}
+    </update>
+
+    <update id="decreaseFrozenBalance">
+        UPDATE user_balance
+        SET frozen_balance = frozen_balance - #{amount},
+        updated_at = NOW()
+        WHERE user_id = #{userId} AND frozen_balance >= #{amount}
+    </update>
+
+    <update id="withdrawal">
+        UPDATE user_balance
+        SET balance = balance - #{amount},
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+
+</mapper>

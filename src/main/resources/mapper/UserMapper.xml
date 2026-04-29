@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.jiajiao.mapper.UserMapper">
+
+    <!-- 通用结果映射 -->
+    <resultMap id="UserResultMap" type="com.jiajiao.entity.po.User">
+        <id column="user_id" property="userId" />
+        <result column="username" property="username" />
+        <result column="email" property="email" />
+        <result column="password" property="password" />
+        <result column="phone" property="phone" />
+        <result column="avatar_url" property="avatarUrl" />
+        <result column="role" property="role" />
+        <result column="real_name" property="realName" />
+        <result column="gender" property="gender" />
+        <result column="age" property="age" />
+        <result column="detailed_address" property="detailedAddress" />
+        <result column="status" property="status" />
+        <result column="last_login_at" property="lastLoginAt" />
+        <result column="created_at" property="createdAt" />
+    </resultMap>
+
+    <!-- 插入用户 -->
+    <insert id="insert" parameterType="com.jiajiao.entity.po.User"
+            useGeneratedKeys="true" keyProperty="bean.userId" keyColumn="user_id">
+        INSERT INTO users (
+            username, email, password, phone, avatar_url,
+            role, real_name, gender, age, detailed_address, status,created_at
+        ) VALUES (
+                     #{bean.username}, #{bean.email}, #{bean.password}, #{bean.phone}, #{bean.avatarUrl},
+                     #{bean.role}, #{bean.realName}, #{bean.gender}, #{bean.age}, #{bean.detailedAddress}, #{bean.status},#{bean.createdAt}
+                 )
+    </insert>
+
+    <!-- 根据ID查询用户 -->
+    <select id="selectById" resultMap="UserResultMap">
+        SELECT
+            user_id, username, email, password,phone, avatar_url,
+            role, real_name, gender, age, detailed_address, status,
+            last_login_at, created_at
+        FROM users
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="selectByUsername" resultMap="UserResultMap">
+        SELECT
+            user_id, username, email, password,phone, avatar_url,
+            role, real_name, gender, age, detailed_address, status,
+            last_login_at, created_at
+        FROM users
+        WHERE username = #{username}
+    </select>
+
+    <!-- 根据邮箱查询用户 -->
+    <select id="selectByEmail" resultMap="UserResultMap">
+        SELECT
+            user_id, username, email, password,phone, avatar_url,
+            role, real_name, gender, age, detailed_address, status,
+            last_login_at, created_at
+        FROM users
+        WHERE email = #{email}
+    </select>
+
+    <!-- 更新最后登录时间 -->
+    <update id="updateLastLogin">
+        UPDATE users
+        SET last_login_at = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 更新用户资料 -->
+    <update id="updateInfo" parameterType="com.jiajiao.entity.po.User">
+        UPDATE users
+        <set>
+            <if test="bean.username != null and bean.username != ''">
+                username = #{bean.username},
+            </if>
+            <if test="bean.email != null and bean.email != ''">
+                email = #{bean.email},
+            </if>
+            <if test="bean.phone != null">
+                phone = #{bean.phone},
+            </if>
+            <if test="bean.avatarUrl != null">
+                avatar_url = #{bean.avatarUrl},
+            </if>
+            <if test="bean.role != null">
+                role = #{bean.role},
+            </if>
+            <if test="bean.realName != null">
+                real_name = #{bean.realName},
+            </if>
+            <if test="bean.gender != null">
+                gender = #{bean.gender},
+            </if>
+            <if test="bean.age != null">
+                age = #{bean.age},
+            </if>
+            <if test="bean.detailedAddress != null">
+                detailed_address = #{bean.detailedAddress},
+            </if>
+            <if test="bean.status != null">
+                status = #{bean.status},
+            </if>
+        </set>
+        WHERE user_id = #{bean.userId}
+    </update>
+
+    <!--用户数量-->
+    <select id="totalUsers" resultType="integer">
+        SELECT COUNT(*) FROM users
+    </select>
+    
+    <!-- 昨日新增用户 -->
+    <select id="yesterdayNewsUsers" resultType="integer">
+        <![CDATA[
+        SELECT COUNT(*) FROM users
+                        WHERE created_at>=date_sub(CURDATE(),INTERVAL 1 DAY)
+                                     AND created_at <DATE_ADD(CURDATE(),INTERVAL 1 DAY)
+
+        ]]>
+
+    </select>
+
+    <!--  通过userid删除头像  -->
+    <update id="deleteAvatarByUserId" parameterType="Long">
+        UPDATE users SET avatar_url=NULL
+        WHERE user_id=#{userId}
+    </update>
+
+    <!-- 生成最近7天的日期序列 -->
+    <select id="getTrend" resultType="com.jiajiao.entity.vo.TrendVO">
+        WITH RECURSIVE date_series AS (
+            -- 生成最近7天的日期序列
+            SELECT CURDATE() AS date
+            UNION ALL
+            SELECT DATE_SUB(date, INTERVAL 1 DAY)
+            FROM date_series
+            WHERE date > DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        )
+        SELECT
+            ds.date,
+            COUNT(u.user_id) AS userCount
+        FROM date_series ds
+                 LEFT JOIN users u ON DATE(u.created_at) = ds.date
+            AND u.created_at IS NOT NULL
+        GROUP BY ds.date
+        ORDER BY ds.date;
+    </select>
+
+    <!-- 分页查询用户 -->
+    <select id="getUserList" resultMap="UserResultMap">
+        SELECT
+            user_id, username, email, password, phone, avatar_url,
+            role, real_name, gender, age, detailed_address, status,
+            last_login_at, created_at
+        FROM users u
+        <where>
+            <if test="query != null and query.query != null and query.query.queryContent != null">
+                <bind name="pattern" value="'%' + query.query.queryContent + '%'" />
+                AND (u.username LIKE #{pattern}
+                OR u.email LIKE #{pattern}
+                OR u.phone LIKE #{pattern})
+            </if>
+            <if test="query != null and query.query != null and query.query.status != null">
+                AND u.status = #{query.query.status}
+            </if>
+            <if test="query != null and query.query != null and query.query.role != null">
+                AND u.role = #{query.query.role}
+            </if>
+        </where>
+        ORDER BY created_at DESC
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset}, #{query.pageSize}
+        </if>
+    </select>
+
+    <!-- 更新用户状态-->
+    <update id="updateUserStatus" parameterType="com.jiajiao.entity.po.User">
+        UPDATE users
+        <set>
+            <if test="bean.status != null">
+                status = #{bean.status},
+            </if>
+        </set>
+        WHERE user_id = #{bean.userId}
+    </update>
+
+</mapper>

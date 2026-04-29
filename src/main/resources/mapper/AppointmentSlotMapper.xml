@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+        <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+                "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.jiajiao.mapper.AppointmentSlotMapper">
+
+    <resultMap id="AppointmentSlotResultMap" type="com.jiajiao.entity.po.AppointmentSlot">
+        <id column="appointment_id" property="appointmentId" />
+        <result column="user_id" property="userId" />
+        <result column="teacher_id" property="teacherId" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="appointment_times" property="appointmentTimes" typeHandler="com.jiajiao.utils.ScheduleInfoListTypeHandler" jdbcType="VARCHAR"/>
+        <result column="status" property="status" />
+        <result column="order_id" property="orderId" />
+        <result column="created_at" property="createdAt" />
+        <result column="teaching_mode" property="teachingMode" />
+        <result column="description" property="description" />
+        <result column="teaching_address" property="teachingAddress" />
+    </resultMap>
+
+    <resultMap id="AppointmentSlotVOResultMap" type="com.jiajiao.entity.vo.AppointmentSlotVO">
+        <id column="appointment_id" property="appointmentId" />
+        <result column="user_id" property="userId" />
+        <result column="teacher_id" property="teacherId" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="appointment_times" property="appointmentTimes" typeHandler="com.jiajiao.utils.ScheduleInfoListTypeHandler" jdbcType="VARCHAR"/>
+        <result column="status" property="status" />
+        <result column="order_id" property="orderId" />
+        <result column="created_at" property="createdAt" />
+        <result column="teaching_mode" property="teachingMode" />
+        <result column="description" property="description" />
+        <result column="teaching_address" property="teachingAddress" />
+        <result column="real_name" property="realName" />
+        <result column="username" property="username" />
+        <result column="teacher_name" property="teacherName" />
+        <result column="subject_level" property="subjectLevel" />
+        <result column="major_subjects" property="majorSubjects" />
+    </resultMap>
+
+    <insert id="insert" parameterType="com.jiajiao.entity.po.AppointmentSlot"
+            keyProperty="bean.appointmentId" keyColumn="appointment_id">
+        INSERT INTO appointment_slots (
+        user_id, teacher_id, start_time, end_time, appointment_times,
+        status, teaching_mode, description,teaching_address
+        ) VALUES (
+        #{bean.userId}, #{bean.teacherId}, #{bean.startTime}, #{bean.endTime},
+        #{bean.appointmentTimes, typeHandler=com.jiajiao.utils.ScheduleInfoListTypeHandler, jdbcType=VARCHAR}, #{bean.status},
+        #{bean.teachingMode}, #{bean.description},#{bean.teachingAddress}
+        )
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM appointment_slots
+        WHERE appointment_id = #{appointmentId}
+    </delete>
+
+    <update id="updateById" parameterType="com.jiajiao.entity.po.AppointmentSlot">
+        UPDATE appointment_slots
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.teacherId != null">
+                teacher_id = #{bean.teacherId},
+            </if>
+            <if test="bean.startTime != null">
+                start_time = #{bean.startTime},
+            </if>
+            <if test="bean.endTime != null">
+                end_time = #{bean.endTime},
+            </if>
+            <if test="bean.appointmentTimes != null">
+                appointment_times = #{bean.appointmentTimes, typeHandler=com.jiajiao.utils.ScheduleInfoListTypeHandler, jdbcType=VARCHAR},
+            </if>
+            <if test="bean.status != null">
+                status = #{bean.status},
+            </if>
+            <if test="bean.orderId != null">
+                order_id = #{bean.orderId},
+            </if>
+            <if test="bean.teachingMode != null">
+                teaching_mode = #{bean.teachingMode},
+            </if>
+            <if test="bean.description != null">
+                description = #{bean.description},
+            </if>
+            <if test="bean.teachingAddress != null">
+                teaching_address = #{bean.teachingAddress},
+            </if>
+        </set>
+        WHERE appointment_id = #{bean.appointmentId}
+    </update>
+
+    <select id="selectById" resultMap="AppointmentSlotResultMap">
+        SELECT
+            a.appointment_id, a.user_id, a.teacher_id, a.start_time, a.end_time,
+            a.appointment_times, a.status, a.order_id, a.created_at, a.teaching_mode, a.description,a.teaching_address
+        FROM appointment_slots a
+        WHERE appointment_id = #{appointmentId}
+    </select>
+
+    <select id="joinSelectById" resultMap="AppointmentSlotVOResultMap">
+        SELECT
+        a.appointment_id, a.user_id, a.teacher_id, a.start_time, a.end_time,
+        a.appointment_times, a.status, a.order_id, a.created_at, a.teaching_mode, a.description,a.teaching_address,
+        u.real_name,u.username,
+        s.real_name AS teacher_name,
+        t.subject_level,t.major_subjects
+        FROM appointment_slots a
+        LEFT JOIN users u on u.user_id = a.user_id
+        LEFT JOIN users s on s.user_id = a.teacher_id
+        LEFT JOIN teacher_profiles t on t.user_id = a.teacher_id
+        WHERE appointment_id = #{appointmentId}
+    </select>
+
+    <select id="selectByTeacherId" resultMap="AppointmentSlotVOResultMap">
+        SELECT
+            a.appointment_id, a.user_id, a.teacher_id, a.start_time, a.end_time,
+            a.appointment_times, a.status, a.order_id, a.created_at, a.teaching_mode, a.description,a.teaching_address,
+            u.real_name,u.username,
+            s.real_name AS teacher_name,
+            t.subject_level,t.major_subjects
+        FROM appointment_slots a
+         LEFT JOIN users u on u.user_id = a.user_id
+         LEFT JOIN users s on s.user_id = a.teacher_id
+         LEFT JOIN teacher_profiles t on t.user_id = a.teacher_id
+        WHERE a.teacher_id = #{query.teacherId}
+            <if test="query != null and query.status != null">
+                AND a.status = #{query.status}
+            </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="AppointmentSlotVOResultMap">
+        SELECT
+            a.appointment_id, a.user_id, a.teacher_id, a.start_time, a.end_time,
+            a.appointment_times, a.status, a.order_id, a.created_at, a.teaching_mode, a.description,a.teaching_address,
+            u.real_name,u.username,
+            s.real_name AS teacher_name,
+            t.subject_level,t.major_subjects
+        FROM appointment_slots a
+                 LEFT JOIN users u on u.user_id = a.user_id
+                 LEFT JOIN users s on s.user_id = a.teacher_id
+                 LEFT JOIN teacher_profiles t on t.user_id = a.teacher_id
+        WHERE a.user_id = #{userId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectByStatus" resultMap="AppointmentSlotResultMap">
+        SELECT
+        appointment_id, user_id, teacher_id, start_time, end_time,
+        appointment_times, status, order_id, created_at, teaching_mode, description,teaching_address
+        FROM appointment_slots
+        WHERE status = #{status}
+        ORDER BY created_at DESC
+    </select>
+
+</mapper>

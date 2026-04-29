@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jiajiao.mapper.FavoritesMapper">
+    <!-- 通用结果映射 -->
+    <resultMap id="FavoritesResultMap" type="com.jiajiao.entity.po.Favorites">
+        <id column="favorites_id" property="favoritesId" />
+        <result column="user_id" property="userId" />
+        <result column="target_type" property="targetType" />
+        <result column="target_id" property="targetId" />
+        <result column="created_at" property="createdAt" />
+        <!-- 关联用户信息 -->
+        <association property="user" javaType="com.jiajiao.entity.po.User">
+            <id property="userId" column="user_id"/>
+            <result property="username" column="username"/>
+            <result property="avatarUrl" column="avatar_url"/>
+        </association>
+        <!-- 关联教师信息 -->
+        <association property="teacher" javaType="com.jiajiao.entity.po.TeacherProfile">
+            <id property="teacherId" column="teacher_id"/>
+            <result property="userId" column="user_id"/>
+            <result property="bio" column="bio"/>
+            <result property="verificationStatus" column="verification_status"/>
+        </association>
+    </resultMap>
+
+    <resultMap id="ResultMap" type="com.jiajiao.entity.po.Favorites">
+        <id column="favorites_id" property="favoritesId" />
+        <result column="user_id" property="userId" />
+        <result column="target_type" property="targetType" />
+        <result column="target_id" property="targetId" />
+        <result column="created_at" property="createdAt" />
+    </resultMap>
+
+    <!-- 添加关注 -->
+    <insert id="insert" parameterType="com.jiajiao.entity.po.Favorites"
+            keyProperty="favoritesId" keyColumn="favorites_id">
+        INSERT INTO favorites(
+            user_id,target_type,target_id
+        )    VALUES(
+                       #{userId}, #{targetType}, #{targetId}
+                   )
+    </insert>
+
+    <!-- 根据目标ID查询是否关注 -->
+    <select id="isFavorites" parameterType="Long" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM favorites
+        WHERE user_id = #{userId} AND target_id = #{targetId}
+        LIMIT 1
+    </select>
+
+    <!-- 根据目标ID取消关注 -->
+    <delete id="delete" parameterType="Long">
+        DELETE FROM favorites
+        WHERE user_id = #{userId}
+          AND target_id = #{targetId}
+    </delete>
+
+    <!-- 根据条件查询用户所用关注用户列表 -->
+    <select id="selectAll" resultMap="FavoritesResultMap">
+        SELECT f.target_type,
+        f.target_id,
+        f.created_at,
+        u.user_id,
+        u.username,
+        u.avatar_url,
+        t.teacher_id,
+        t.bio,
+        t.verification_status
+        FROM favorites f
+        LEFT JOIN users u ON f.target_id = u.user_id
+        LEFT JOIN teacher_profiles t ON f.target_type = 1 AND f.target_id = t.user_id
+        WHERE f.user_id = #{userId}
+        <if test="query != null and query.query != null and query.query.queryContent != null">
+            <bind name="queryPattern" value="'%' + query.query.queryContent + '%'" />
+                AND (u.username LIKE #{queryPattern}
+                OR (f.target_type = 1 AND t.bio LIKE #{queryPattern})
+            )
+        </if>
+        ORDER BY f.created_at DESC
+        <if test="query.offset != null and query.pageSize != null">
+            LIMIT #{query.offset}, #{query.pageSize}
+        </if>
+    </select>
+
+    <!-- 查询关注总数 -->
+    <select id="selectAllCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM favorites f
+        WHERE f.user_id=#{userId}
+    </select>
+</mapper>
