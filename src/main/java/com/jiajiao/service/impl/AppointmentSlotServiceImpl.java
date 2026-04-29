@@ -124,7 +124,7 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
         order.setTotalHours(totalHours);
         order.setHoursPerSession(calculateSessionHours(firstSchedule));
         order.setHourlyRate(hourlyRate);
-        order.setTotalAmount(totalAmount);//TODO 计算天数
+        order.setTotalAmount(totalAmount);
         order.setOrderStatus(0);
         order.setScheduleInfo(appointment.getAppointmentTimes());
         order.setStudentRequirements(appointment.getDescription());

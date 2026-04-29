@@ -133,7 +133,6 @@ public class AlipayServiceImpl implements AlipayService {
             
             if (response.isSuccess()) {
 
-                //todo  该方法会增加消费记录
                 userBalanceMapper.withdrawal(userId, amount);
                 
                 log.info("用户 {} 提现成功，提现单号: {}, 金额: {}, 支付宝账号: {}, 姓名: {}", 
